@@ -25,6 +25,11 @@ class HostTable:
         self._running = False
         self._interface = "unknown"
         self._mode = "unknown"
+        # Filter context for display
+        self._filter_essid: Optional[str] = None
+        self._filter_bssid: Optional[str] = None
+        self._filter_matching_aps: int = 0
+        self._filter_total_clients: int = 0
 
     def update_data(self, clients: List[Client], networks: List[Network]) -> None:
         """Update the client and network lists."""
@@ -33,6 +38,10 @@ class HostTable:
             self.networks = networks
             # Enrich clients with ESSID from networks
             self._enrich_clients_with_network_info()
+            # Reassign client_id to match display position (1, 2, 3...)
+            # so selection input matches what user sees in the table
+            for idx, client in enumerate(self.clients, 1):
+                client.client_id = idx
 
     def _enrich_clients_with_network_info(self) -> None:
         """Enrich clients with ESSID and encryption from network data."""
@@ -148,6 +157,10 @@ class HostTable:
         with self._lock:
             client_count = len(self.clients)
             associated_count = sum(1 for c in self.clients if c.bssid and c.bssid.upper() != "(NOT ASSOCIATED)")
+            filter_essid = self._filter_essid
+            filter_bssid = self._filter_bssid
+            filter_matching_aps = self._filter_matching_aps
+            filter_total_clients = self._filter_total_clients
 
         content = Text()
         content.append(f"Interface: ", style="dim")
@@ -156,10 +169,25 @@ class HostTable:
         content.append(f"{self._mode}  ", style="bold yellow")
         content.append(f"Status: ", style="dim")
         content.append(f"{'SCANNING' if self._running else 'STOPPED'}  ", style="bold green" if self._running else "bold red")
-        content.append(f"Hosts: ", style="dim")
-        content.append(f"{client_count}", style="bold white")
-        content.append(f"  Associated: ", style="dim")
-        content.append(f"{associated_count}", style="bold yellow")
+
+        # Add filter context if active
+        if filter_essid or filter_bssid:
+            content.append(f"  ", style="dim")
+            if filter_essid:
+                content.append(f"FILTER: ESSID = ", style="dim")
+                content.append(f"{filter_essid}", style="bold yellow")
+            elif filter_bssid:
+                content.append(f"FILTER: BSSID = ", style="dim")
+                content.append(f"{filter_bssid}", style="bold yellow")
+            content.append(f"  MATCHING APs: ", style="dim")
+            content.append(f"{filter_matching_aps}", style="bold cyan")
+            content.append(f"  CLIENTS: ", style="dim")
+            content.append(f"{filter_total_clients}", style="bold white")
+        else:
+            content.append(f"Hosts: ", style="dim")
+            content.append(f"{client_count}", style="bold white")
+            content.append(f"  Associated: ", style="dim")
+            content.append(f"{associated_count}", style="bold yellow")
 
         return Panel(content, border_style="red", padding=(0, 1))
 
@@ -171,6 +199,15 @@ class HostTable:
         """Set interface info for status bar."""
         self._interface = interface
         self._mode = mode
+
+    def set_filter_context(self, essid: Optional[str] = None, bssid: Optional[str] = None,
+                           matching_aps: int = 0, total_clients: int = 0) -> None:
+        """Set filter context for display in status bar."""
+        with self._lock:
+            self._filter_essid = essid
+            self._filter_bssid = bssid
+            self._filter_matching_aps = matching_aps
+            self._filter_total_clients = total_clients
 
     def set_selected(self, indices: List[int]) -> None:
         """Set selected host indices."""

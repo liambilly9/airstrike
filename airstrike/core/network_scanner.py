@@ -95,7 +95,7 @@ class NetworkScanner:
             if write_output or True:  # Always write CSV for parsing; temp file if not persistent
                 args.extend([
                     "--write", csv_prefix,
-                    "--write-interval", "2",
+                    "--write-interval", "1",
                     "--output-format", "csv",
                     interface
                 ])

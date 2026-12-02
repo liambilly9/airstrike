@@ -411,7 +411,7 @@ class TestRunGlobalHostDiscoveryFiltering:
 class TestCmdListhostsFilterValidation:
     """Test cmd_listhosts filter argument validation."""
 
-    @patch('airstrike.__main__.AirStrikeApp')
+    @patch('airstrike.cli.AirStrikeApp')
     def test_invalid_bssid_format_rejected(self, mock_app_class):
         """Test invalid BSSID format is rejected with clear error."""
         from airstrike.__main__ import cmd_listhosts
@@ -442,7 +442,7 @@ class TestCmdListhostsFilterValidation:
         error_msg = mock_app.prompts.show_error.call_args[0][0]
         assert "Invalid MAC address format" in error_msg
 
-    @patch('airstrike.__main__.AirStrikeApp')
+    @patch('airstrike.cli.AirStrikeApp')
     def test_valid_bssid_normalized(self, mock_app_class):
         """Test valid BSSID is normalized to uppercase with colons."""
         from airstrike.__main__ import cmd_listhosts
@@ -475,7 +475,7 @@ class TestCmdListhostsFilterValidation:
         call_args = mock_app.run_global_host_discovery.call_args
         assert call_args.kwargs['bssid_filter'] == "AA:BB:CC:DD:EE:FF"
 
-    @patch('airstrike.__main__.AirStrikeApp')
+    @patch('airstrike.cli.AirStrikeApp')
     def test_essid_passed_to_discovery(self, mock_app_class):
         """Test ESSID is passed to discovery."""
         from airstrike.__main__ import cmd_listhosts
@@ -507,7 +507,7 @@ class TestCmdListhostsFilterValidation:
         call_args = mock_app.run_global_host_discovery.call_args
         assert call_args.kwargs['essid_filter'] == "MyNetwork"
 
-    @patch('airstrike.__main__.AirStrikeApp')
+    @patch('airstrike.cli.AirStrikeApp')
     def test_no_filters_when_none_provided(self, mock_app_class):
         """Test no filters passed when neither essid nor bssid provided."""
         from airstrike.__main__ import cmd_listhosts

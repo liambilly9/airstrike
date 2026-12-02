@@ -18,6 +18,7 @@ import pytest
 from rich.console import Console
 
 from airstrike.__main__ import AirStrikeApp, cmd_listwifi
+from airstrike.essid_reveal_flow import EssidRevealFlowMixin
 from airstrike.core import essid_capture, essid_reveal
 from airstrike.core.essid_capture import EssidCaptureSession, check_capture_capability
 from airstrike.core.essid_reveal import EssidEvidenceEngine, EssidRevealManager
@@ -63,7 +64,11 @@ class FakePrompts:
 
 class TestExplicitActivationOnly:
     def test_only_show_handler_dispatches_the_reveal_workflow(self):
-        source = inspect.getsource(AirStrikeApp)
+        # The ESSID workflow methods live in the mixin composed into
+        # AirStrikeApp, so both class sources are inspected.
+        source = inspect.getsource(AirStrikeApp) + "\n" + inspect.getsource(
+            EssidRevealFlowMixin
+        )
         tree = ast.parse(textwrap.dedent(source))
         parents = {}
         for parent in ast.walk(tree):
@@ -141,7 +146,7 @@ class TestExplicitActivationOnly:
         app.console = Console(file=io.StringIO(), width=120)
 
         monkeypatch.setattr(
-            "airstrike.__main__.check_capture_capability",
+            "airstrike.essid_reveal_flow.check_capture_capability",
             lambda iface, manager: (False, "interface is not in monitor mode"),
         )
 

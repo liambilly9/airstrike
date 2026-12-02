@@ -29,7 +29,7 @@ NOW_DT = datetime(2026, 1, 1, 12, 0, 0)
 @pytest.fixture(autouse=True)
 def fast_detection_wait(monkeypatch):
     """Shorten the initial client-detection wait so tests run quickly."""
-    import airstrike.__main__ as m
+    import airstrike.monitor_session as m
     monkeypatch.setattr(m, "MONITOR_DETECTION_WAIT_SECONDS", 0.01)
 
 
@@ -570,7 +570,7 @@ class TestEnforcementCycles:
         # so 1 packet to the first remaining client) and stops
         import threading
 
-        import airstrike.__main__ as m
+        import airstrike.monitor_session as m
         monkeypatch.setattr(m, "MONITOR_ENFORCE_INTERVAL_SECONDS", 0.01)
 
         second_cycle_done = threading.Event()
@@ -602,7 +602,7 @@ class TestEnforcementCycles:
         # cycle sends the last packet to the first remaining client
         import threading
 
-        import airstrike.__main__ as m
+        import airstrike.monitor_session as m
         monkeypatch.setattr(m, "MONITOR_ENFORCE_INTERVAL_SECONDS", 0.01)
 
         second_cycle_done = threading.Event()
@@ -763,7 +763,7 @@ class TestCmdListwifiRouting:
 
 class TestInteractiveMenu:
     def test_menu_routes_choice_1_to_listwifi(self, monkeypatch):
-        import airstrike.__main__ as m
+        import airstrike.cli as m
 
         dispatched = []
         monkeypatch.setattr(
@@ -783,7 +783,7 @@ class TestInteractiveMenu:
         assert dispatched[0].command == "listwifi"
 
     def test_menu_routes_choice_2_to_listhosts(self, monkeypatch):
-        import airstrike.__main__ as m
+        import airstrike.cli as m
 
         dispatched = []
         monkeypatch.setattr(
@@ -802,7 +802,7 @@ class TestInteractiveMenu:
         assert dispatched[0].command == "listhosts"
 
     def test_menu_quit_returns_zero(self, monkeypatch):
-        import airstrike.__main__ as m
+        import airstrike.cli as m
 
         monkeypatch.setattr(
             m, "cmd_listwifi", lambda args: pytest.fail("must not dispatch")
@@ -815,7 +815,7 @@ class TestInteractiveMenu:
         assert m.cmd_interactive_menu() == 0
 
     def test_menu_reprompts_on_invalid_then_accepts(self, monkeypatch):
-        import airstrike.__main__ as m
+        import airstrike.cli as m
 
         dispatched = []
         monkeypatch.setattr(
@@ -834,7 +834,7 @@ class TestInteractiveMenu:
         assert len(dispatched) == 1
 
     def test_menu_ctrl_c_exits_cleanly(self, monkeypatch):
-        import airstrike.__main__ as m
+        import airstrike.cli as m
 
         monkeypatch.setattr(
             m, "cmd_listwifi", lambda args: pytest.fail("must not dispatch")
@@ -850,7 +850,7 @@ class TestInteractiveMenu:
         assert m.cmd_interactive_menu() == 0
 
     def test_main_without_command_shows_menu(self, monkeypatch):
-        import airstrike.__main__ as m
+        import airstrike.cli as m
 
         monkeypatch.setattr("sys.argv", ["airstrike"])
         called = []

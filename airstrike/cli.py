@@ -13,6 +13,7 @@ from rich.console import Console
 from airstrike.app import AirStrikeApp
 from airstrike.core.tool_detection import detect_tools
 from airstrike.ui.banner import print_banner
+from airstrike.dhcptable.command import cmd_dhcptable
 
 logger = logging.getLogger(__name__)
 
@@ -130,6 +131,29 @@ Examples:
         "--bssid", "-b",
         metavar="BSSID",
         help="Filter hosts by access point BSSID (exact match, case-insensitive)"
+    )
+    
+    # dhcptable command
+    dhcptable_parser = subparsers.add_parser(
+        "dhcptable",
+        help="Display DHCP lease information for devices on the connected network (no router credentials needed)"
+    )
+    dhcptable_parser.add_argument(
+        "interface_pos",
+        nargs="?",
+        metavar="INTERFACE",
+        help="Wireless interface in managed mode (e.g., wlan0). If omitted, shows selection prompt."
+    )
+    dhcptable_parser.add_argument(
+        "--interface", "-i",
+        dest="interface_opt",
+        metavar="INTERFACE",
+        help="Wireless interface to use (alternative to positional argument)"
+    )
+    dhcptable_parser.add_argument(
+        "--quick", "-q",
+        action="store_true",
+        help="Quick mode: only use ARP table and arp-scan (skip mDNS, SSDP, ping sweep)"
     )
     
     return parser
@@ -291,6 +315,14 @@ def cmd_listhosts(args) -> int:
         app.cleanup()
 
 
+def cmd_dhcptable(args) -> int:
+    """Display router DHCP lease table command."""
+    from airstrike.dhcptable.command import cmd_dhcptable as run_dhcptable
+    interface_name = getattr(args, 'interface_opt', None) or getattr(args, 'interface_pos', None)
+    quick = getattr(args, 'quick', False)
+    return run_dhcptable(interface_name, quick=quick)
+
+
 def cmd_interactive_menu() -> int:
     """No command given: offer an interactive command menu instead of help."""
     from airstrike.ui.banner import print_banner
@@ -298,10 +330,14 @@ def cmd_interactive_menu() -> int:
     console = Console()
     print_banner(console)
     console.print("[bold]Choose an operation:[/bold]")
-    console.print("  [cyan]1.[/cyan] listwifi   — Discover wireless networks (APs)")
+    console.print("  [cyan]1.[/cyan] listwifi    — Discover wireless networks (APs)")
     console.print(
-        "  [cyan]2.[/cyan] listhosts  — Discover wireless client devices "
+        "  [cyan]2.[/cyan] listhosts   — Discover wireless client devices "
         "(stations/hosts) across all networks"
+    )
+    console.print(
+        "  [cyan]3.[/cyan] dhcptable   — Display DHCP lease info for devices "
+        "on the connected network (no router credentials needed)"
     )
     console.print("  [cyan]q.[/cyan] Quit")
 
@@ -309,7 +345,7 @@ def cmd_interactive_menu() -> int:
     while True:
         try:
             choice = console.input(
-                "\n[bold cyan]Select an option [1/2/q]:[/bold cyan] "
+                "\n[bold cyan]Select an option [1/2/3/q]:[/bold cyan] "
             ).strip().lower()
         except (KeyboardInterrupt, EOFError):
             console.print()
@@ -321,7 +357,9 @@ def cmd_interactive_menu() -> int:
             return cmd_listwifi(parser.parse_args(["listwifi"]))
         if choice == "2":
             return cmd_listhosts(parser.parse_args(["listhosts"]))
-        console.print("[red]Invalid option — choose 1, 2 or q[/red]")
+        if choice == "3":
+            return cmd_dhcptable(parser.parse_args(["dhcptable"]))
+        console.print("[red]Invalid option — choose 1, 2, 3 or q[/red]")
 
 
 def main() -> int:
@@ -337,6 +375,9 @@ def main() -> int:
 
     if args.command in ("listhosts", "listclients"):
         return cmd_listhosts(args)
+
+    if args.command == "dhcptable":
+        return cmd_dhcptable(args)
 
     # No command specified: interactive menu
     return cmd_interactive_menu()
